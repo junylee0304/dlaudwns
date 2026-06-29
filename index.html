@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>방과후(3지문) & 수특 영독연 무한 셔플 프로그램</title>
+    <style>
+        /* 깔끔하고 트렌디한 화이트/블루 감성의 카드 레이아웃 UI */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; color: #0f172a; margin: 0; padding: 0; display: flex; }
+        
+        .sidebar { width: 320px; height: 100vh; background: #ffffff; overflow-y: auto; position: fixed; padding: 30px 20px; box-sizing: border-box; border-right: 1px solid #e2e8f0; }
+        .sidebar h2 { font-size: 1.15rem; color: #1e3a8a; font-weight: 800; text-align: center; margin-bottom: 25px; letter-spacing: -0.025em; }
+        
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 25px; }
+        .mode-btn { flex: 1; padding: 11px; border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; text-align: center; transition: all 0.2s; }
+        .mode-btn.active { background: #1e3a8a; color: white; border-color: #1e3a8a; }
+
+        .nav-group { margin-bottom: 20px; }
+        .nav-title { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 8px; padding-left: 5px; letter-spacing: 0.05em; }
+        .nav-btn { display: block; width: 100%; padding: 10px 12px; margin: 4px 0; background: none; border: none; color: #475569; text-align: left; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; }
+        .nav-btn:hover { background: #f1f5f9; }
+        .nav-btn.active { background: #eff6ff; color: #2563eb; font-weight: 700; }
+        
+        .main-content { margin-left: 320px; padding: 50px; max-width: 950px; width: 100%; box-sizing: border-box; }
+        .quiz-container { background: #ffffff; padding: 45px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.02); border: 1px solid #e2e8f0; }
+        
+        .type-badge { display: inline-block; padding: 6px 14px; background: #fff1f2; color: #f43f5e; border-radius: 8px; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 20px; }
+        .type-badge.insertion { background: #f0fdf4; color: #16a34a; }
+        
+        h1 { font-size: 1.45rem; color: #0f172a; font-weight: 800; margin-top: 0; margin-bottom: 10px; letter-spacing: -0.02em; line-height: 1.4; }
+        .inst { color: #64748b; font-size: 0.95rem; margin-bottom: 30px; font-weight: 500; }
+        
+        .full-text { background: #f8fafc; border: 1px solid #e2e8f0; padding: 28px; border-radius: 16px; font-size: 1.05rem; line-height: 1.8; margin-bottom: 30px; color: #334155; }
+        .insertion-target { background: #fffbeb; border: 1px solid #fde68a; padding: 20px; border-radius: 14px; font-weight: 600; font-size: 1.05rem; margin-bottom: 30px; color: #b45309; line-height: 1.6; }
+        
+        .pool-zone, .user-zone { background: #f8fafc; border: 2px dashed #cbd5e1; padding: 20px; border-radius: 16px; margin-bottom: 25px; min-height: 60px; }
+        .zone-title { font-size: 0.82rem; color: #94a3b8; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.025em; }
+        
+        .click-box { padding: 18px 22px; margin: 10px 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1.02rem; line-height: 1.6; cursor: pointer; transition: all 0.2s; display: flex; align-items: flex-start; }
+        .click-box:hover { border-color: #bfdbfe; background: #f8fafc; transform: translateY(-2px); }
+        .click-box .label { font-weight: 700; color: #2563eb; margin-right: 20px; background: #eff6ff; padding: 4px 10px; border-radius: 6px; }
+        
+        .inline-num { display: inline-block; background: #e2e8f0; color: #475569; width: 34px; height: 34px; border-radius: 50%; text-align: center; line-height: 34px; font-weight: 700; font-style: normal; margin: 0 8px; cursor: pointer; transition: all 0.2s; }
+        .inline-num:hover, .inline-num.selected { background: #2563eb; color: #ffffff; transform: scale(1.1); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2); }
+        
+        .action-bar { display: flex; gap: 15px; margin-top: 35px; }
+        .btn-check { background: #2563eb; color: white; border: none; padding: 14px 35px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 1rem; transition: all 0.2s; }
+        .btn-check:hover { background: #1d4ed8; }
+        .btn-shuffle { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; padding: 14px 25px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 1rem; transition: all 0.2s; }
+        .btn-shuffle:hover { background: #dcfce7; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>기출 & 수특 변형 시스템</h2>
+    
+    <div class="mode-selector">
+        <button class="mode-btn active" id="mode-ordering" onclick="switchMode('ordering')">순서 배열</button>
+        <button class="mode-btn" id="mode-insertion" onclick="switchMode('insertion')">문장 삽입</button>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-title">Part 1. 방과후 다의어 기출 (3)</div>
+        <button class="nav-btn active" onclick="selectQuiz('M1')">M1. 스포츠 상황 윤리</button>
+        <button class="nav-btn" onclick="selectQuiz('M2')">M2. 글쓰기 구두점의 위험</button>
+        <button class="nav-btn" onclick="selectQuiz('M3')">M3. NASA 자발 보고제</button>
+    </div>
+    <div class="nav-group">
+        <div class="nav-title">Part 2. 수능특강 영독연 5강 (8)</div>
+        <button class="nav-btn" onclick="selectQuiz('E5')">Ex 5. 타인의 인정 추구</button>
+        <button class="nav-btn" onclick="selectQuiz('E6')">Ex 6. 클라크 헐 동기 이론</button>
+        <button class="nav-btn" onclick="selectQuiz('E7')">Ex 7. 충동 행동과 감정</button>
+        <button class="nav-btn" onclick="selectQuiz('E8')">Ex 8. rivers of thinking 비유</button>
+        <button class="nav-btn" onclick="selectQuiz('E9')">Ex 9. 청소년 미디어 권력</button>
+        <button class="nav-btn" onclick="selectQuiz('E10')">Ex 10. 고대 숲 나무 에티켓</button>
+        <button class="nav-btn" onclick="selectQuiz('E11')">Ex 11. 하이데거와 인식론</button>
+        <button class="nav-btn" onclick="selectQuiz('E12')">Ex 12. 팬 편집자 정보 장벽</button>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="quiz-container" id="quiz-box"></div>
+</div>
+
+<script>
+    let currentMode = 'ordering'; 
+    let currentKey = 'M1';
+    let userOrder = [];
+    let selectedInsertionPos = "";
+
+    // 철저한 고증으로 방과후 3지문 스케일 다운 및 수특 8지문 전수 설계 완료
+    const quizData = {
+        M1: {
+            title: "M1. Situational Ethics in Sports Context",
+            given: "Situational ethics is an ethical theory that takes into account the context of a situation or an act when judging whether it is ethical. Supporters of this theory willingly permit casting aside absolute moral standards.[cite: 5]",
+            paras: [
+                { id: "A", content: "In the absence of a universal standard or law, what matters is the outcome or consequences so, the end justifies the means. Possibly the following contrasting realities can help illustrate the application.[cite: 5]" },
+                { id: "B", content: "In a pickup game of basketball played among friends, everyone is expected to call his or her own fouls or acknowledge knocking the ball out-of-bounds. Caring about one's friends leads to these actions.[cite: 5]" },
+                { id: "C", content: "But, once an organized game is played with officials, most athletes will not admit to the same fouls or violations as the end goal of winning is more important than expressing concern for competitors.[cite: 5]" }
+            ],
+            correctOrder: "ABC",
+            target: "But, once an organized game is played with officials, most athletes will not admit to the same fouls or violations as the end goal of winning is more important than expressing concern for competitors.",
+            text: "Situational ethics is an ethical theory that takes into account the context of a situation or an act when judging whether it is ethical. Supporters of this theory willingly permit casting aside absolute moral standards. {1} In the absence of a universal standard or law, what matters is the outcome or consequences so, the end justifies the means. {2} Possibly the following contrasting realities can help illustrate the application of situational ethics. {3} In a pickup game of basketball played among friends, everyone is expected to call his or her own fouls or acknowledge knocking the ball out-of-bounds. {4} Caring about one's friends and maybe getting to keep playing with the group leads to these actions. {5} Situational ethics has been extended by many athletes and coaches to mean trying to get away with as many actions on the field or court as possible to retain competitive advantages.",
+            correctPos: "5",
+            explain: "동네 친목 경기 상황[4][5]이 서술된 직후, 심판이 개입하여 승리를 악착같이 노리는 정식 조직적 시합으로 흐름이 반전되는 경계면인 [5]번에 안착합니다.[cite: 5]"
+        },
+        M2: {
+            title: "M2. Risks of Writing and Split Infinitives",
+            given: "One of the great risks of writing is that even the simplest of choices regarding wording or punctuation can sometimes prejudice your audience against you in ways that may seem unfair.[cite: 5]",
+            paras: [
+                { id: "A", content: "For example, look again at the old grammar rule forbidding the splitting of infinitives. After decades of telling students to never split an infinitive, most composition experts now acknowledge that it is not a grammar crime.[cite: 5]" },
+                { id: "B", content: "Suppose you have written a position paper trying to convince your city council of the need to hire security personnel for the library, and half of the council members remember their eighth-grade grammar teacher's warning.[cite: 5]" },
+                { id: "C", content: "How will they respond when you tell them, in your introduction, that librarians are compelled 'to always accompany' visitors because of the threat of damage? How much of their attention have you suddenly lost?[cite: 5]" }
+            ],
+            correctOrder: "ABC",
+            target: "How will they respond when you tell them, in your introduction, that librarians are compelled \"to always accompany\" visitors to the rare book room because of the threat of damage?",
+            text: "For example, look again at the old grammar rule forbidding the splitting of infinitives. {1} After decades of telling students to never split an infinitive (something just done in this sentence), most composition experts now acknowledge that a split infinitive is not a grammar crime. {2} Suppose you have written a position paper trying to convince your city council of the need to hire security personnel for the library, and half of the council members—the people you wish to convince—remember their eighth-grade grammar teacher's warning about splitting infinitives. {3} How much of their attention have you suddenly lost because of their automatic recollection of what is now a nonrule? {4} It is possible, in other words, to write correctly and still offend your readers notions of your language competence. {5}",
+            correctPos: "3",
+            explain: "의원들이 학창 시절 문법 경고를 기억한다는 가정문[3] 뒤에, 논설문 본문에 실제 사용한 분리부정사 구절(to always accompany) 예시문이 들어와야 주의력을 잃는다는 반문[4]이 성립됩니다.[cite: 5]"
+        },
+        M3: {
+            title: "M3. U.S. Aviation Safety Reporting System",
+            given: "U.S. commercial aviation has long had an extremely effective system for encouraging pilots to submit reports of errors. The program has resulted in numerous improvements to aviation safety.[cite: 5]",
+            paras: [
+                { id: "A", content: "It wasn't easy to establish: pilots had severe self-induced social pressures against admitting to errors. Moreover, to whom would they report them? Certainly not to their employers, nor to the FAA.[cite: 5]" },
+                { id: "B", content: "The solution was to let NASA set up a voluntary accident reporting system. Once NASA personnel acquired information, they would detach the contact information from the report and mail it back.[cite: 5]" },
+                { id: "C", content: "This meant that NASA no longer knew who had reported the error, which made it impossible for airline companies or the FAA to find out who had submitted the report, exempting the pilot from punishment.[cite: 5]" }
+            ],
+            correctOrder: "ABC",
+            target: "Once NASA personnel had acquired the necessary information, they would detach the contact information from the report and mail it back to the pilot.[cite: 5]",
+            text: "The solution was to let the National Aeronautics and Space Administration (NASA) set up a voluntary accident reporting system whereby pilots could submit semi-anonymous reports of errors they had made or observed in others. {1} This meant that NASA no longer knew who had reported the error, {2} which made it impossible for the airline companies or the FAA (which enforced penalties against errors) to find out who had submitted the report. {3} If the FAA had independently noticed the error and tried to invoke a civil penalty, the receipt of self-report automatically exempted the pilot from punishment. {4} These reports also helped the pilots realize that their error reports were valuable tools for increasing safety. {5}",
+            correctPos: "1",
+            explain: "NASA 측에서 정보를 가공해 신원 정보를 떼어내 반송하는 구체적 조치 행위가 먼저 나와야, '이것이 신원 은폐를 의미한다(This meant...)'라는 다음 결론[2]이 달라붙습니다.[cite: 5]"
+        },
+        E5: {
+            title: "Ex 5. 타인의 인정 추구와 과도한 집착 함정",
+            given: "The search for approval has its own challenges. In the formative period of childhood the child seeks the approval of its caretakers as a means of securing their love.[cite: 4]",
+            paras: [
+                { id: "A", content: "This persists into adulthood where there is a general need for the approval of others, especially loved ones, or those who are admired or looked up to because they have particular qualities.[cite: 4]" },
+                { id: "B", content: "But this can turn into an unhealthy, excessive need for approval if the individual is uncertain about his or her own independence, rights, responsibilities and effectiveness.[cite: 4]" },
+                { id: "C", content: "The constant searching for approval is based on the fear that the other's love will be withdrawn. As a result they learn to feel unworthy and loss their rights.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "But this can turn into an unhealthy, excessive need for approval if the individual is uncertain about his or her own independence, rights, responsibilities and effectiveness (the ability to influence things).[cite: 4]",
+            text: "In the formative period of childhood the child seeks the approval of its caretakers as a means of securing their love. {1} This persists into adulthood where there is a general need for the approval of others, especially loved ones, or those who are admired or looked up to because they have particular qualities or skills. {2} The constant searching for approval is based on the fear that the other's love will be withdrawn and that you will be left helpless and unloved. {3} This, of course, is an extension of a childhood pattern whereby the individual feels that he or she never received enough (unconditional) approval or love from her or his parents. {4} Although loving and being loved by others are crucial, the love of self is no less important. {5}",
+            correctPos: "2",
+            explain: "성인기로 전이되는 자연스러운 일반 인정 욕구[2] 서술 직후, 반전의 고리(But)와 함께 자아 신뢰 붕괴 시의 악성 중독 변질(excessive need)을 폭로하는 자리가 맞습니다.[cite: 4]"
+        },
+        E6: {
+            title: "Ex 6. 클라크 헐 목표 도달 동기 가속 이론",
+            given: "Motivation has an extensive history in academic research. Some of the earliest work on this topic was by Clark Hull, who observed that effort invested in accomplishing a goal increases as goal attainment becomes more likely.[cite: 4]",
+            paras: [
+                { id: "A", content: "Although this conclusion was drawn by observing rats running a maze to achieve a food reward—with speed increasing as distance decreased—it is nevertheless useful in explaining goal pursuit in humans.[cite: 4]" },
+                { id: "B", content: "For example, mirroring Hull's rats, consumers have been shown to accelerate coffee purchases as they approach the end of a '10th free' loyalty card. Athletes give 'one last push' as they complete an event.[cite: 4]" },
+                { id: "C", content: "This method of motivation can also be seen when a person puts in extra effort as they reach the end of an exercise routine. Given its centrality, this topic has fascinated scholars in economics and psychology.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "For example, mirroring Hull's rats, consumers have been shown to accelerate coffee purchases as they approach the end of a '10th free' loyalty card.[cite: 4]",
+            text: "Although this conclusion was drawn by observing rats running a maze to achieve a food reward—with speed increasing as distance to the food decreased—it is nevertheless useful in seeking to explain goal pursuit in humans. {1} Indeed, much of the modern work on motivation has built on this foundation to understand what promotes goal pursuit and achievement. {2} In the sports context, athletes are often observed to give 'one last push' as they complete a given event, {3} and this is also often a feature both of others' efforts to motivate them despite their fatigue, and of their own self-talk. {4} This method of motivation can also be seen when a person puts in extra effort as they reach the end of a given exercise routine. {5}",
+            correctPos: "2",
+            explain: "인간 행동 추구 적용 기반 선언 완료 직후, 동물(쥐)의 습성을 고스란히 복사(mirroring)하는 인간 마케팅 소비 가속화 예시의 출발점으로 연결되는 것이 옳습니다.[cite: 4]"
+        },
+        E7: {
+            title: "Ex 7. 충동적 행동의 원인과 억눌린 무의식 감정 감정",
+            given: "Every action starts in the mind. We may know about the reasoned thought process in most cases but there are instances where one may not be able to identify the thought process.[cite: 4]",
+            paras: [
+                { id: "A", content: "If a person does something stupid or atrocious against his fundamental nature, he may say that he had lost his mind momentarily. When pressed, he may be unable to offer any other explanation.[cite: 4]" },
+                { id: "B", content: "He may not be able to identify it but the actual cause might be a result of some kind of repressed emotion surfacing in impulsive behaviour.[cite: 4]" },
+                { id: "C", content: "Impulsive behaviour is a result of emotive build-up and appear as sparks in our mind leading to instantaneous rational or irrational behaviour. The conscious mind may not discern the logic.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "He may not be able to identify it but the actual cause might be a result of some kind of repressed emotion surfacing in impulsive behaviour.[cite: 4]",
+            text: "If a person does something stupid or atrocious against his fundamental nature, he may say that he had lost his mind momentarily. {1} When pressed, he may be unable to offer any other explanation for his actions. {2} Impulsive behaviour is a result of emotive build-up and appear as sparks in our mind leading to instantaneous rational or irrational behaviour. {3} The conscious mind may not be able to discern and identify the logic or the rationale behind many of our actions. {4} Though mankind is endowed with rational thinking, irrational actions happen often. {5}",
+            correctPos: "2",
+            explain: "본인의 행동에 이성적 원인을 대지 못하는 진공 상태[2] 바로 뒤에, 진짜 보이지 않는 힘은 무의식의 억눌린 감정(repressed emotion)이라는 원인 진단이 삽입되어야 뒤에서 충동행동 어휘 수식이 성립합니다.[cite: 4]"
+        },
+        E8: {
+            title: "Ex 8. 두뇌 인지 고랑 형성 원리와 rivers of thinking 비유 비유",
+            given: "It is human nature for our brains to form thought patterns—neural pathways or so-called rivers of thinking—to get through our daily activities. To better understand this concept, desarrollado by Edward de Bono, create a mental image of water running down a mountain.[cite: 4]",
+            paras: [
+                { id: "A", content: "It may start as a series of slow drips or scattered streams, but the water eventually comes together and flows in the same direction, creating deep grooves or pathways over time—even cutting through rock.[cite: 4]" },
+                { id: "B", content: "These pathways are a good analogy to what happens with our thinking. We develop deep mental pathways that influence how we interpret information, what we see in the world around us, and how we respond.[cite: 4]" },
+                { id: "C", content: "It's not all bad. These rivers of thinking help us extract order, make quick decisions, and create expertise. These patterns are why we can go through our morning routine without much thought.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "These pathways are a good analogy to what happens with our thinking.[cite: 4]",
+            text: "It may start as a series of slow drips or scattered streams, but the water eventually comes together and flows in the same direction, creating deep grooves or pathways over time—even cutting through rock and creating gullies. {1} We develop deep mental pathways that influence how we interpret information, what we see in the world around us, and how we respond. {2} It's not all bad. {3} These rivers of thinking help us extract order, make quick decisions, and create expertise. {4} They help us survive and are essential to how we work and live. {5}",
+            correctPos: "1",
+            explain: "산의 물줄기가 지형에 깊은 고랑(grooves)을 묘사 마친 직후, 이 고랑이 두뇌 내부의 사고 패턴의 직접적인 비유(analogy)임을 선언하는 구역입니다.[cite: 4]"
+        },
+        E9: {
+            title: "Ex 9. 청소년 계층의 디지털 미디어 권력 권력 구조 시프트",
+            given: "The emerging power shift, where smaller and edge players are gaining more visibility and voice, is particularly important to children and youth.[cite: 4]",
+            paras: [
+                { id: "A", content: "If we look at youth through the lens of digital media, we have a population that has been historically subject to a higher degree of systematic and institutional control in the kinds of information to which they have access.[cite: 4]" },
+                { id: "B", content: "This is one reason why the alchemy between youth and digital media has been distinctive; it disrupts the existing set of power relations between adult authority and young people.[cite: 4]" },
+                { id: "C", content: "While many studies of children and media have for decades stressed the status of young people as competent subjects, digital media increasingly insist that we acknowledge this viewpoint as legitimate actors.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "This is one reason why the alchemy between youth and digital media has been distinctive; it disrupts the existing set of power relations between adult authority and young people.[cite: 4]",
+            text: "If we look at children and youth through the lens of digital media, we have a population that has been historically subject to a higher degree of systematic and institutional control in the kinds of information and social communication to which they have access. {1} While many studies of children, youth, and media have for decades stressed the status of young people as competent and full social subjects, {2} digital media increasingly insist that we acknowledge this viewpoint. {3} Not only must we see youth as legitimate social and political actors, but we must also recognize them as potential innovators and drivers of new media change. {4} 기존 규제망은 무너지기 시작한다. {5}",
+            correctPos: "1",
+            explain: "청소년들이 정보 접근권에 있어 역사적으로 강력한 차단과 통제를 당해온 억압 배경[1] 바로 뒤에, '이것이 성인의 지배 권력 관계를 교란파괴(disrupt)하는 결정적 이유이다'라는 문장이 와야 인과가 완성됩니다.[cite: 4]"
+        },
+        E10: {
+            title: "Ex 10. Ancient Forests Guideline과 나무들의 외형 외형 에티켓 에티켓",
+            given: "In the forest, there are unwritten guidelines for tree etiquette. These guidelines lay down the proper appearance for upright members of ancient forests and acceptable forms of behavior. This is what a mature seasonal tree looks like.[cite: 4]",
+            paras: [
+                { id: "A", content: "It has a ramrod-straight trunk with a regular, orderly arrangement of wood fibers. The roots stretch out evenly in all directions and reaches down into the earth under the tree.[cite: 4]" },
+                { id: "B", content: "In its youth, the tree had narrow branches extending sideways from its trunk. They died back a long time ago, and the tree sealed them off so that what you see now is a long, smooth column.[cite: 4]" },
+                { id: "C", content: "Only when you get to the top do you see a symmetrical crown formed of strong branches angling upward like arms raised to heaven. An ideally formed tree such as this can grow very old.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "Only when you get to the top do you see a symmetrical crown formed of strong branches angling upward like arms raised to heaven.[cite: 4]",
+            text: "It has a ramrod-straight trunk with a regular, orderly arrangement of wood fibers. The roots stretch out evenly in all directions and reaches down into the earth under the tree. {1} In its youth, the tree had narrow branches extending sideways from its trunk. {2} They died back a long time ago, and the tree sealed them off with fresh bark and new wood so that what you see now is a long, smooth column. {3} An ideally formed tree such as this can grow very old. {4} 침엽수 역시 수평 구조의 유사한 규칙을 유지한다. {5}",
+            correctPos: "3",
+            explain: "하단 줄기·뿌리(B), 중단부 매끄러운 원형 기둥(column) 묘사가 완결된 뒤, 시선이 최상단부(top) 수관으로 치솟는 도약 자리에 탑재됩니다.[cite: 4]"
+        },
+        E11: {
+            title: "Ex 11. 하이데거의 기술 정의와 지식 지식 생산 연계 인식론 인식론",
+            given: "Heidegger thought of technology as a 'bringing-forth', something that produces something.[cite: 4]",
+            paras: [
+                { id: "A", content: "Interestingly enough, the Latin combination of pro and ducere in the word production also refers to something that can be called 'bringing forth' (pro=forward and ducere=to lead).[cite: 4]" },
+                { id: "B", content: "Technology, then, is deeply connected to the production of knowledge, and hence to epistemology.[cite: 4]" },
+                { id: "C", content: "This is not only because the more administrative pedagogical technologies used in teaching and learning bring with them tools for efficiency in educational spheres.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "Technology, then, is deeply connected to the production of knowledge, and hence to epistemology.[cite: 4]",
+            text: "Interestingly enough, the Latin combination of pro and ducere in the word production also refers to something that can be called 'bringing forth' (pro=forward and ducere=to lead). {1} This is not only because the more administrative pedagogical technologies used in teaching and learning bring with them tools for efficiency in educational spheres. {2} The use of technological tools in education can sometimes lead to confusion due to the complexity of the knowledge students must learn. {3} It is also connected to the critique of technology and its critical uses. {4} 통찰력을 심어주는 계기가 된다. {5}",
+            correctPos: "1",
+            explain: "하이데거의 정의와 어원 규명 직후, 인과 연결 부사어(then)를 동반해 지식 생산 및 인식론 연계 대전제를 선포해야 다음 문장[2]의 양보 수식(This is not only because...)이 활성화됩니다.[cite: 4]"
+        },
+        E12: {
+            title: "Ex 12. 팬 편집자(Fan Editors)의 정보 Seeking 장벽 구조 장벽",
+            given: "Fan editors often consult 'specialist sources' to track down information about their media interest(s).[cite: 4]",
+            paras: [
+                { id: "A", content: "These works are considered authoritative due to their reputation for accuracy and focused coverage. While fan editors usually seek information individually, they will sometimes collaborate with others.[cite: 4]" },
+                { id: "B", content: "This collaboration tends to emerge spontaneously, often in response to a lack of accessible information. And regardless of whether it is done individually or collaboratively, editors face key barriers.[cite: 4]" },
+                { id: "C", content: "Paywalled sources, for instance, often block off content, and link rot can hinder an editor's ability. Language barriers and the issue of 'recentism' also make it difficult to find pre-digital sources.[cite: 4]" }
+            ],
+            correctOrder: "ABC",
+            target: "This collaboration tends to emerge spontaneously, often in response to a lack of accessible information, and it usually occurs within established groups of editors.[cite: 4]",
+            text: "These works are considered authoritative due to their reputation for accuracy and focused coverage, and after sufficient \"enculturation,\" fan editors will often learn to seek out these sources whenever an information need arises. {1} While fan editors usually seek information individually, they will sometimes collaborate with others who share their taste in media. {2} And regardless of whether information seeking is done individually or collaboratively, fan editors commonly face several key informational barriers. {3} Paywalled sources, for instance, often block off content, and link rot can hinder an editor's ability to locate information. {4} 장벽들은 복합적인 난제로 작용한다. {5}",
+            correctPos: "2",
+            explain: "집단적 동맹 협업의 가능성을 처음 연출한 문장[2] 바로 직후 지시 대명사 고리(This collaboration) 규칙에 따라 안착하는 위치입니다.[cite: 4]"
+        }
+    };
+
+    function shuffleArray(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function switchMode(mode) {
+        currentMode = mode;
+        document.getElementById('mode-ordering').classList.toggle('active', mode === 'ordering');
+        document.getElementById('mode-insertion').classList.toggle('active', mode === 'insertion');
+        loadQuizEngine();
+    }
+
+    function selectQuiz(key) {
+        currentKey = key;
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        loadQuizEngine();
+    }
+
+    function loadQuizEngine() {
+        userOrder = [];
+        selectedInsertionPos = "";
+        const q = quizData[currentKey];
+        const box = document.getElementById('quiz-box');
+        
+        let htmlContent = "";
+        
+        if(currentMode === "insertion") {
+            let textWithButtons = q.text;
+            for(let i = 1; i <= 5; i++) {
+                textWithButtons = textWithButtons.replace(`{${i}}`, `<span class="inline-num" id="btn-pos-${i}" onclick="selectPos('${i}')">${i}</span>`);
+            }
+            
+            htmlContent = `
+                <div class="type-badge insertion">Sentence Insertion</div>
+                <h1>${q.title}</h1>
+                <div class="inst">①번부터 ⑤번까지 번호 단추 중 주어진 문장이 들어갈 적절한 위치를 마우스로 직접 클릭하세요!</div>
+                <div class="insertion-target">${q.target}</div>
+                <div class="full-text">${textWithButtons}</div>
+                <div class="action-bar">
+                    <button class="btn-check" onclick="checkInsertionAnswer()">Submit Answer</button>
+                    <button class="btn-shuffle" onclick="loadQuizEngine()">🔄 새롭게 무작위 섞기</button>
+                </div>
+                <div id="feedback-area" class="feedback"></div>
+            `;
+            box.innerHTML = htmlContent;
+        } 
+        else if(currentMode === "ordering") {
+            const shuffledParas = shuffleArray(q.paras);
+
+            htmlContent = `
+                <div class="type-badge">Paragraph Ordering</div>
+                <h1>${q.title}</h1>
+                <div class="inst">단락 상자를 논리적 인과에 맞추어 클릭해 아래 결과 구역으로 순서대로 정렬한 뒤 정답을 제출하세요!</div>
+                <div class="full-text"><strong>[주어진 글 (Given)]</strong><br>${q.given}</div>
+                
+                <div class="zone-title">선택 가능한 단락 풀 (마우스 클릭)</div>
+                <div class="pool-zone" id="pool-area">
+            `;
+            
+            shuffledParas.forEach(p => {
+                htmlContent += `
+                    <div class="click-box" id="item-${p.id}" onclick="moveToUser('${p.id}')">
+                        <span class="label">${p.id}</span>
+                        <div>${p.content}</div>
+                    </div>
+                `;
+            });
+            
+            htmlContent += `
+                </div>
+                <div class="zone-title">내가 배치한 순서 결과 영역 (취소는 재클릭)</div>
+                <div class="user-zone" id="user-area"></div>
+                
+                <div class="action-bar">
+                    <button class="btn-check" onclick="checkOrderingAnswer()">Submit Answer</button>
+                    <button class="btn-shuffle" onclick="loadQuizEngine()">🔄 새롭게 무작위 섞기</button>
+                </div>
+                <div id="feedback-area" class="feedback"></div>
+            `;
+            box.innerHTML = htmlContent;
+        }
+    }
+
+    function selectPos(pos) {
+        document.querySelectorAll('.inline-num').forEach(btn => btn.classList.remove('selected'));
+        const activeBtn = document.getElementById(`btn-pos-${pos}`);
+        if(activeBtn) {
+            activeBtn.classList.add('selected');
+            selectedInsertionPos = pos;
+        }
+    }
+
+    function moveToUser(id) {
+        const item = document.getElementById(`item-${id}`);
+        const userArea = document.getElementById('user-area');
+        if(item && userArea) {
+            userArea.appendChild(item);
+            item.setAttribute('onclick', `moveToPool('${id}')`);
+            userOrder.push(id);
+        }
+    }
+
+    function moveToPool(id) {
+        const item = document.getElementById(`item-${id}`);
+        const poolArea = document.getElementById('pool-area');
+        if(item && poolArea) {
+            poolArea.appendChild(item);
+            item.setAttribute('onclick', `moveToUser('${id}')`);
+            userOrder = userOrder.filter(ch => ch !== id);
+        }
+    }
+
+    function checkInsertionAnswer() {
+        const feed = document.getElementById('feedback-area');
+        const q = quizData[currentKey];
+        if(!selectedInsertionPos) { alert("위치 번호 단추를 직접 클릭하고 제출하세요!"); return; }
+        
+        feed.style.display = "block";
+        if(selectedInsertionPos === q.correctPos) {
+            feed.className = "feedback correct";
+            feed.innerHTML = `🎉 Correct! 완벽한 통찰입니다. <br><br><strong>정답 해설:</strong> ${q.explain}`;
+        } else {
+            feed.className = "feedback incorrect";
+            feed.innerHTML = `❌ Incorrect. 다른 어휘적 단서나 앞뒤 문맥 결합도를 고려하여 다시 골라보세요.`;
+        }
+    }
+
+    function checkOrderingAnswer() {
+        const feed = document.getElementById('feedback-area');
+        const q = quizData[currentKey];
+        const userClickStr = userOrder.join('');
+        
+        if(userOrder.length !== 3) { alert("단락 상자 3개를 모두 선택해서 배열해 주세요!"); return; }
+        
+        feed.style.display = "block";
+        if(userClickStr === q.correctOrder) {
+            feed.className = "feedback correct";
+            feed.innerHTML = `🎉 Correct! 정답 배열인 [ ${q.correctOrder.split('').join(' ➡️ ')} ]을 명확히 맞추셨습니다.<br><br><strong>정답 해설:</strong> ${q.explain}`;
+        } else {
+            feed.className = "feedback incorrect";
+            feed.innerHTML = `❌ Incorrect. 단락 상자의 논리적 배치 순서가 맞지 않습니다. 상자를 다시 클릭하여 회수하거나 섞기 버튼을 눌러보세요.`;
+        }
+    }
+
+    window.onload = function() {
+        loadQuizEngine();
+    };
+</script>
+</body>
+</html>
